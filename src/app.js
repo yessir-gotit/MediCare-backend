@@ -30,7 +30,7 @@ app.use(cookieParser());
 if (env.nodeEnv !== "test") app.use(morgan("dev"));
 
 app.use(
-  "/api/v1/auth",
+  ["/api/v1/auth", "/api/v1/payments"],
   rateLimit({ windowMs: 15 * 60 * 1000, max: 100, standardHeaders: true })
 );
 
