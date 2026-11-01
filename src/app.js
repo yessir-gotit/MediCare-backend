@@ -12,6 +12,9 @@ const authRoutes = require("./routes/auth.routes");
 const usersRoutes = require("./routes/users.routes");
 const doctorsRoutes = require("./routes/doctors.routes");
 const appointmentsRoutes = require("./routes/appointments.routes");
+const reviewsRoutes = require("./routes/reviews.routes");
+const prescriptionsRoutes = require("./routes/prescriptions.routes");
+const statsRoutes = require("./routes/stats.routes");
 const { paymentsWebhookRouter, paymentsRouter } = require("./routes/payments.routes");
 
 const app = express();
@@ -48,6 +51,9 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", usersRoutes);
 app.use("/api/v1/doctors", doctorsRoutes);
 app.use("/api/v1/appointments", appointmentsRoutes);
+app.use("/api/v1/reviews", reviewsRoutes);
+app.use("/api/v1/prescriptions", prescriptionsRoutes);
+app.use("/api/v1/stats", statsRoutes);
 app.use("/api/v1/payments", paymentsRouter);
 
 app.use(notFound);
