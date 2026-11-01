@@ -12,6 +12,7 @@ const authRoutes = require("./routes/auth.routes");
 const usersRoutes = require("./routes/users.routes");
 const doctorsRoutes = require("./routes/doctors.routes");
 const appointmentsRoutes = require("./routes/appointments.routes");
+const { paymentsWebhookRouter, paymentsRouter } = require("./routes/payments.routes");
 
 const app = express();
 
@@ -22,7 +23,6 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 if (env.nodeEnv !== "test") app.use(morgan("dev"));
 
@@ -39,10 +39,16 @@ app.get("/api/v1", (_req, res) => {
   res.status(200).json({ success: true, message: "MediCare API v1" });
 });
 
+// Stripe webhook needs the raw body, so it mounts before express.json().
+app.use("/api/v1/payments", paymentsWebhookRouter);
+
+app.use(express.json({ limit: "1mb" }));
+
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", usersRoutes);
 app.use("/api/v1/doctors", doctorsRoutes);
 app.use("/api/v1/appointments", appointmentsRoutes);
+app.use("/api/v1/payments", paymentsRouter);
 
 app.use(notFound);
 app.use(errorHandler);
