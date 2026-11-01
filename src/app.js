@@ -10,6 +10,7 @@ const notFound = require("./middlewares/notFound");
 const errorHandler = require("./middlewares/error");
 const authRoutes = require("./routes/auth.routes");
 const usersRoutes = require("./routes/users.routes");
+const doctorsRoutes = require("./routes/doctors.routes");
 
 const app = express();
 
@@ -39,6 +40,7 @@ app.get("/api/v1", (_req, res) => {
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", usersRoutes);
+app.use("/api/v1/doctors", doctorsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

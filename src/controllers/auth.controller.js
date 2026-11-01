@@ -1,5 +1,6 @@
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
+const Doctor = require("../models/Doctor");
 const ApiError = require("../utils/ApiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { signToken } = require("../utils/jwt");
@@ -39,7 +40,23 @@ const register = asyncHandler(async (req, res) => {
     provider: "credentials",
   });
 
-  // Doctors collection linkage happens in Phase 2 (doctors module).
+  if (requestedRole === "doctor") {
+    await Doctor.create({
+      userId: user._id,
+      doctorName: name,
+      email: user.email,
+      specialization: "General",
+      qualifications: "To be updated",
+      experience: 0,
+      consultationFee: 0,
+      hospitalName: "To be updated",
+      profileImage: photo || undefined,
+      availableDays: [],
+      availableSlots: [],
+      verificationStatus: "pending",
+    });
+  }
+
   authResponse(res, 201, user);
 });
 
@@ -79,6 +96,23 @@ const google = asyncHandler(async (req, res) => {
     role: role === "doctor" ? "doctor" : "patient",
     provider: "google",
   });
+
+  if (user.role === "doctor") {
+    await Doctor.create({
+      userId: user._id,
+      doctorName: name,
+      email: user.email,
+      specialization: "General",
+      qualifications: "To be updated",
+      experience: 0,
+      consultationFee: 0,
+      hospitalName: "To be updated",
+      profileImage: photo || undefined,
+      availableDays: [],
+      availableSlots: [],
+      verificationStatus: "pending",
+    });
+  }
 
   authResponse(res, 201, user);
 });

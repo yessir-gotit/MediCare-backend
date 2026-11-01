@@ -1,0 +1,138 @@
+const Doctor = require("../models/Doctor");
+const ApiError = require("../utils/ApiError");
+const asyncHandler = require("../utils/asyncHandler");
+
+function buildSort(sortBy, order) {
+  const dir = order === "asc" ? 1 : -1;
+  if (sortBy === "fee") return { consultationFee: dir };
+  if (sortBy === "experience") return { experience: dir };
+  if (sortBy === "rating") return { avgRating: dir, totalReviews: dir };
+  return { createdAt: -1 };
+}
+
+const list = asyncHandler(async (req, res) => {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
+  const filter = { verificationStatus: "verified" };
+
+  if (req.query.specialization) filter.specialization = req.query.specialization;
+  if (req.query.search) filter.$text = { $search: req.query.search };
+
+  const [total, doctors] = await Promise.all([
+    Doctor.countDocuments(filter),
+    Doctor.find(filter)
+      .sort(buildSort(req.query.sortBy, req.query.order))
+      .skip((page - 1) * limit)
+      .limit(limit),
+  ]);
+  res.status(200).json({
+    success: true,
+    data: doctors,
+    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+  });
+});
+
+const featured = asyncHandler(async (req, res) => {
+  const limit = Math.min(12, Math.max(1, Number(req.query.limit) || 6));
+  const doctors = await Doctor.find({ verificationStatus: "verified" })
+    .sort({ avgRating: -1, totalReviews: -1, experience: -1 })
+    .limit(limit);
+  res.status(200).json({ success: true, data: doctors });
+});
+
+const getOne = asyncHandler(async (req, res) => {
+  const doctor = await Doctor.findById(req.params.id);
+  if (!doctor) throw new ApiError(404, "Doctor not found");
+  const isOwner =
+    req.user && req.user.role === "doctor" && doctor.userId.toString() === req.user._id.toString();
+  const isAdmin = req.user && req.user.role === "admin";
+  if (doctor.verificationStatus !== "verified" && !isOwner && !isAdmin)
+    throw new ApiError(404, "Doctor not found");
+  res.status(200).json({ success: true, data: doctor });
+});
+
+const create = asyncHandler(async (req, res) => {
+  const existing = await Doctor.findOne({ userId: req.user._id });
+  if (existing) throw new ApiError(409, "Doctor profile already exists");
+  const doctor = await Doctor.create({
+    ...req.body,
+    userId: req.user._id,
+    doctorName: req.body.doctorName || req.user.name,
+    email: req.user.email,
+    verificationStatus: "pending",
+  });
+  res.status(201).json({ success: true, data: doctor });
+});
+
+const updateMe = asyncHandler(async (req, res) => {
+  const allowed = [
+    "doctorName",
+    "specialization",
+    "qualifications",
+    "experience",
+    "consultationFee",
+    "hospitalName",
+    "profileImage",
+    "availableDays",
+    "availableSlots",
+  ];
+  const updates = {};
+  for (const key of allowed) {
+    if (req.body[key] !== undefined) updates[key] = req.body[key];
+  }
+  const doctor = await Doctor.findOneAndUpdate(
+    { userId: req.user._id },
+    updates,
+    { returnDocument: "after", runValidators: true }
+  );
+  if (!doctor) throw new ApiError(404, "Doctor profile not found");
+  res.status(200).json({ success: true, data: doctor });
+});
+
+async function setVerification(id, status) {
+  const doctor = await Doctor.findByIdAndUpdate(
+    id,
+    { verificationStatus: status },
+    { returnDocument: "after", runValidators: true }
+  );
+  if (!doctor) throw new ApiError(404, "Doctor not found");
+  return doctor;
+}
+
+const verify = asyncHandler(async (req, res) => {
+  const doctor = await setVerification(req.params.id, "verified");
+  res.status(200).json({ success: true, data: doctor });
+});
+
+const reject = asyncHandler(async (req, res) => {
+  const doctor = await setVerification(req.params.id, "rejected");
+  res.status(200).json({ success: true, data: doctor });
+});
+
+const cancelVerification = asyncHandler(async (req, res) => {
+  const doctor = await setVerification(req.params.id, "pending");
+  res.status(200).json({ success: true, data: doctor });
+});
+
+const remove = asyncHandler(async (req, res) => {
+  const doctor = await Doctor.findById(req.params.id);
+  if (!doctor) throw new ApiError(404, "Doctor not found");
+  const isOwner =
+    req.user.role === "doctor" && doctor.userId.toString() === req.user._id.toString();
+  if (req.user.role !== "admin" && !isOwner)
+    throw new ApiError(403, "Forbidden: insufficient role");
+  await doctor.deleteOne();
+  res.status(200).json({ success: true, message: "Doctor profile deleted" });
+});
+
+module.exports = {
+  list,
+  featured,
+  getOne,
+  create,
+  updateMe,
+  verify,
+  reject,
+  cancelVerification,
+  remove,
+};
