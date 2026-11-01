@@ -8,6 +8,7 @@ const rateLimit = require("express-rate-limit");
 const env = require("./config/env");
 const notFound = require("./middlewares/notFound");
 const errorHandler = require("./middlewares/error");
+const authRoutes = require("./routes/auth.routes");
 
 const app = express();
 
@@ -34,6 +35,8 @@ app.get("/health", (_req, res) => {
 app.get("/api/v1", (_req, res) => {
   res.status(200).json({ success: true, message: "MediCare API v1" });
 });
+
+app.use("/api/v1/auth", authRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
