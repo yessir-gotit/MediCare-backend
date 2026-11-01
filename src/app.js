@@ -9,6 +9,7 @@ const env = require("./config/env");
 const notFound = require("./middlewares/notFound");
 const errorHandler = require("./middlewares/error");
 const authRoutes = require("./routes/auth.routes");
+const usersRoutes = require("./routes/users.routes");
 
 const app = express();
 
@@ -37,6 +38,7 @@ app.get("/api/v1", (_req, res) => {
 });
 
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/users", usersRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
