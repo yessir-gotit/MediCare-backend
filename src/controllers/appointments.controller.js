@@ -45,7 +45,8 @@ async function doctorIdForUser(userId) {
 
 function isParticipant(appt, user) {
   if (user.role === "admin") return true;
-  if (user.role === "patient") return appt.patientId.toString() === user._id.toString();
+  // patientId may be populated, so compare the id either way.
+  if (user.role === "patient") return String(appt.patientId?._id ?? appt.patientId) === user._id.toString();
   return false; // doctor check is async (needs lookup), handled in controller
 }
 
