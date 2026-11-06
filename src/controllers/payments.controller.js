@@ -60,7 +60,8 @@ const createIntent = asyncHandler(async (req, res) => {
 
   const intent = await stripe.paymentIntents.create({
     amount: Math.round(doctor.consultationFee * 100),
-    currency: "usd",
+    // Fees are shown as ৳ (BDT) in the UI, so the charge must be in BDT too.
+    currency: "bdt",
     metadata: { appointmentId: appt._id.toString() },
   });
 
