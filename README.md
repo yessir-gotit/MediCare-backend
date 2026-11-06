@@ -7,9 +7,9 @@ Built with Node.js + Express + MongoDB (Mongoose), JWT auth, and Stripe (test mo
 ## Features
 
 - Email/password + Google login, backend-minted JWT, role-based authorization
-- Doctor profiles with search, specialization filter, sort (fee / experience / rating), pagination, and admin verification queue
+- Doctor profiles with partial-match search on name and specialization, specialization filter, sort (fee / experience / rating), pagination, and admin verification queue
 - Appointment lifecycle: book (slot + day validated, double-booking blocked at app and DB level) → accept/reject → complete → reschedule/cancel
-- Stripe payments: create-intent, confirm, signature-verified webhook, server-side fee check, idempotent recording
+- Stripe payments in BDT: create-intent, confirm, signature-verified webhook, server-side fee check, idempotent recording
 - Reviews (completed + paid appointments only) with automatic doctor rating recalc
 - Prescriptions: one per appointment, owner-doctor only
 - Admin: user management (suspend / activate / delete), all appointments, all payments, analytics stats
@@ -26,12 +26,25 @@ Express 5, Mongoose 9, jsonwebtoken, bcryptjs, Stripe, zod, helmet, cors, cookie
 cd backend
 npm install
 cp .env.example .env   # fill in values
-npm run seed:admin     # create admin from ADMIN_EMAIL / ADMIN_PASSWORD
-npm run seed:demo      # optional: 5 verified doctors + patient + reviews
+npm run seed:admin     # create the admin from ADMIN_EMAIL / ADMIN_PASSWORD
+npm run seed:demo      # optional: 12 verified doctors, 3 patients, reviews, sample bookings
 npm run dev            # or npm start
+npm test               # node --test
 ```
 
+No MongoDB to hand? `npm run dev:memory` boots an in-memory MongoDB, seeds it, and starts the API against it.
+
 Health check: `GET /health`. API base: `/api/v1`.
+
+### Demo Accounts
+
+Seeded by `npm run seed:admin` + `npm run seed:demo`; every password is `Demo@123`.
+
+| Role | Email |
+|---|---|
+| Admin | `admin@medicare.demo` (from `ADMIN_EMAIL`) |
+| Doctor | `ayesha.rahman@medicare.demo` |
+| Patient | `patient@medicare.demo` |
 
 ## Environment Variables
 
@@ -42,8 +55,9 @@ Health check: `GET /health`. API base: `/api/v1`.
 | `CLIENT_URL` | Production frontend origin for CORS (required) |
 | `JWT_SECRET` | Secret for signing backend JWTs (required) |
 | `JWT_EXPIRES_IN` | Token lifetime, e.g. `7d` (default `7d`) |
-| `STRIPE_SECRET_KEY` | Stripe test secret key |
-| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
+| `GOOGLE_CLIENT_ID` | Google OAuth web client ID; required for `POST /auth/google` |
+| `STRIPE_SECRET_KEY` | Stripe test secret key; fees are charged in BDT |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret (only needed if you register the webhook) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Used by `npm run seed:admin` |
 
 ## Auth and JWT (Challenge 3)
@@ -56,7 +70,7 @@ Health check: `GET /health`. API base: `/api/v1`.
 
 JWT payload: `{ id, email, role }`.
 
-There is no Firebase in this build: Google login is handled via `POST /auth/google` (trusted client profile) and all API authorization uses the backend JWT above.
+There is no Firebase in this build. Google login uses Google Identity Services' OAuth 2.0 token model, which allows a custom-styled button: the browser opens Google's popup and gets an access token, then `POST /auth/google` validates that token against Google's `tokeninfo` endpoint — including `aud === GOOGLE_CLIENT_ID` and a verified email — before minting a backend JWT. No client secret is involved.
 
 ## API Routes (v1)
 
@@ -71,9 +85,19 @@ There is no Firebase in this build: Google login is handled via `POST /auth/goog
 
 Validation errors return `400 { success: false, message }`. Auth failures return `401`, forbidden `403`, missing `404`.
 
+## Challenge Mapping
+
+| Challenge | Where |
+|---|---|
+| 1 — Advanced doctor search | `controllers/doctors.controller.js`: a case-insensitive escaped regex over `doctorName` and `specialization`, so partial terms like `neuro` match (MongoDB's `$text` is whole-word only and cannot sit inside `$or`) |
+| 2 — Sorting | Same file, `buildSort()`: `sortBy=fee\|experience\|rating` with `order=asc\|desc` |
+| 3 — JWT verification | `middlewares/auth.js` (verify + load + reject suspended) and `middlewares/role.js` (`authorize(...)`), documented above |
+| 4 — Pagination | `page` + `limit` with a `{ page, limit, total, pages }` envelope on doctors, appointments, reviews, payments, and users |
+
 ## Deployment Notes
 
 - Set `CLIENT_URL` to the exact production frontend URL; CORS allows it plus localhost with credentials.
-- Register the Stripe webhook endpoint (`/api/v1/payments/webhook`) in the Stripe dashboard and set `STRIPE_WEBHOOK_SECRET`.
+- Payments complete through `POST /payments/confirm`, which the client calls after `stripe.confirmPayment`. The webhook is a safety net for charges that succeed without it: registering `/api/v1/payments/webhook` in the Stripe dashboard and setting `STRIPE_WEBHOOK_SECRET` is optional, and an unsigned or badly signed delivery is rejected with `400`.
 - Run `npm run seed:admin` once, then `npm run seed:demo` if you want browsable content.
 - `GET /health` is the platform health check.
+- Keep the process warm: a cold start on a free tier is what produces 504s, so point the platform's health check at `/health`.
