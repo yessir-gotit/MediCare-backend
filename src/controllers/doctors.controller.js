@@ -40,6 +40,13 @@ const featured = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: doctors });
 });
 
+// Own profile regardless of verification status; the dashboard needs it before approval.
+const me = asyncHandler(async (req, res) => {
+  const doctor = await Doctor.findOne({ userId: req.user._id });
+  if (!doctor) throw new ApiError(404, "Doctor profile not found");
+  res.status(200).json({ success: true, data: doctor });
+});
+
 const getOne = asyncHandler(async (req, res) => {
   const doctor = await Doctor.findById(req.params.id);
   if (!doctor) throw new ApiError(404, "Doctor not found");
@@ -128,6 +135,7 @@ const remove = asyncHandler(async (req, res) => {
 module.exports = {
   list,
   featured,
+  me,
   getOne,
   create,
   updateMe,

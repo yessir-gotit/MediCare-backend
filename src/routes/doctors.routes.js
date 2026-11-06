@@ -40,6 +40,9 @@ router.get(
 );
 router.get("/featured", doctors.featured);
 
+// Must stay above "/:id" so "me" is not read as an id.
+router.get("/me", protect, authorize("doctor"), doctors.me);
+
 // Public for verified profiles; owner/admin may view pending via token.
 router.get("/:id", optionalAuth, validate(idParam), doctors.getOne);
 
@@ -59,7 +62,6 @@ router.patch(
   validate(z.object({ body: doctorBody.partial().strict() })),
   doctors.updateMe
 );
-
 // Admin verification
 router.patch("/:id/verify", protect, authorize("admin"), validate(idParam), doctors.verify);
 router.patch("/:id/reject", protect, authorize("admin"), validate(idParam), doctors.reject);
