@@ -41,9 +41,7 @@ router.post(
   validate(
     z.object({
       body: z.object({
-        email: emailField,
-        name: z.string().trim().min(2),
-        photo: z.string().url().optional().or(z.literal("")),
+        accessToken: z.string().min(20),
         role: z.enum(["patient", "doctor"]).optional(),
       }),
     })

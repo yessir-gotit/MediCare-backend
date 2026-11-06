@@ -17,6 +17,7 @@ const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
+  googleClientId: process.env.GOOGLE_CLIENT_ID || "",
   adminEmail: process.env.ADMIN_EMAIL || "",
   adminPassword: process.env.ADMIN_PASSWORD || "",
 };

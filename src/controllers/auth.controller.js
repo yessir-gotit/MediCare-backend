@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
 const Doctor = require("../models/Doctor");
+const env = require("../config/env");
 const ApiError = require("../utils/ApiError");
 const asyncHandler = require("../utils/asyncHandler");
 const { signToken } = require("../utils/jwt");
@@ -79,7 +80,31 @@ const login = asyncHandler(async (req, res) => {
 });
 
 const google = asyncHandler(async (req, res) => {
-  const { email, name, photo, role } = req.body;
+  const { accessToken, role } = req.body;
+
+  if (!env.googleClientId)
+    throw new ApiError(503, "Google login is not configured. Set GOOGLE_CLIENT_ID.");
+
+  // Token model: the browser holds an access token, so Google is asked who it belongs to.
+  let profile;
+  try {
+    const response = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+    );
+    if (!response.ok) throw new Error(`tokeninfo ${response.status}`);
+    profile = await response.json();
+  } catch {
+    throw new ApiError(401, "Google sign-in failed. Please try again.");
+  }
+
+  // A token minted for another OAuth client must not grant a session here.
+  if (profile.aud !== env.googleClientId)
+    throw new ApiError(401, "Google sign-in failed. Please try again.");
+  if (String(profile.email_verified) !== "true")
+    throw new ApiError(401, "Google account email is not verified");
+
+  const { email, picture } = profile;
+  const name = profile.name || email.split("@")[0];
 
   let user = await User.findOne({ email: email.toLowerCase() });
   if (user) {
@@ -92,7 +117,7 @@ const google = asyncHandler(async (req, res) => {
   user = await User.create({
     name,
     email,
-    photo,
+    photo: picture,
     role: role === "doctor" ? "doctor" : "patient",
     provider: "google",
   });
