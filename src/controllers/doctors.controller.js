@@ -14,6 +14,12 @@ const list = asyncHandler(async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
   const filter = { verificationStatus: "verified" };
+  // Admin verification queue lists pending/rejected profiles too.
+  if (req.query.verificationStatus) {
+    if (!req.user || req.user.role !== "admin")
+      throw new ApiError(403, "Forbidden: insufficient role");
+    filter.verificationStatus = req.query.verificationStatus;
+  }
 
   if (req.query.specialization) filter.specialization = req.query.specialization;
   if (req.query.search) filter.$text = { $search: req.query.search };

@@ -24,11 +24,13 @@ const doctorBody = z.object({
 // Public
 router.get(
   "/",
+  optionalAuth,
   validate(
     z.object({
       query: z.object({
         search: z.string().optional(),
         specialization: z.string().optional(),
+        verificationStatus: z.enum(["pending", "verified", "rejected"]).optional(),
         sortBy: z.enum(["fee", "experience", "rating"]).optional(),
         order: z.enum(["asc", "desc"]).optional(),
         page: z.string().optional(),

@@ -62,7 +62,7 @@ There is no Firebase in this build: Google login is handled via `POST /auth/goog
 
 - Auth: `POST /auth/register|login|google`, `GET /auth/me`
 - Users: `GET /users` (admin, filters), `GET|PATCH /users/:id` (self or admin), `PATCH /users/:id/suspend|activate`, `DELETE /users/:id` (admin)
-- Doctors: `GET /doctors` (public, verified only, search/sort/pagination), `GET /doctors/featured`, `GET /doctors/me` (owner, any status), `GET /doctors/:id`, `POST /doctors`, `PATCH /doctors/me`, `PATCH /doctors/:id/verify|reject|cancel-verification` (admin), `DELETE /doctors/:id`
+- Doctors: `GET /doctors` (public, verified only, search/sort/pagination; admins may pass `verificationStatus=pending|verified|rejected` to read the verification queue), `GET /doctors/featured`, `GET /doctors/me` (owner, any status), `GET /doctors/:id`, `POST /doctors`, `PATCH /doctors/me`, `PATCH /doctors/:id/verify|reject|cancel-verification` (admin), `DELETE /doctors/:id`
 - Appointments: `POST /appointments`, `GET /appointments/mine`, `GET /appointments` (admin), `GET /appointments/:id`, `PATCH /appointments/:id/reschedule|cancel|accept|reject|complete`
 - Payments: `POST /payments/create-intent|confirm`, `POST /payments/webhook` (raw body, signature verified), `GET /payments/mine`, `GET /payments` (admin)
 - Reviews: `GET /reviews/doctor/:doctorId` (public), `GET /reviews/mine`, `POST /reviews`, `PATCH|DELETE /reviews/:id`

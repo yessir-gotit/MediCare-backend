@@ -29,6 +29,8 @@ const adminStats = asyncHandler(async (req, res) => {
     pendingAppointments,
     acceptedAppointments,
     completedAppointments,
+    rejectedAppointments,
+    cancelledAppointments,
     totalReviews,
     revenueAgg,
   ] = await Promise.all([
@@ -41,6 +43,8 @@ const adminStats = asyncHandler(async (req, res) => {
     Appointment.countDocuments({ appointmentStatus: "pending" }),
     Appointment.countDocuments({ appointmentStatus: "accepted" }),
     Appointment.countDocuments({ appointmentStatus: "completed" }),
+    Appointment.countDocuments({ appointmentStatus: "rejected" }),
+    Appointment.countDocuments({ appointmentStatus: "cancelled" }),
     Review.countDocuments({}),
     Payment.aggregate([{ $group: { _id: null, total: { $sum: "$amount" } } }]),
   ]);
@@ -62,6 +66,8 @@ const adminStats = asyncHandler(async (req, res) => {
       pendingAppointments,
       acceptedAppointments,
       completedAppointments,
+      rejectedAppointments,
+      cancelledAppointments,
       totalReviews,
       totalRevenue: revenueAgg[0] ? revenueAgg[0].total : 0,
       doctorPerformance,
