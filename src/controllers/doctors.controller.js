@@ -2,6 +2,8 @@ const Doctor = require("../models/Doctor");
 const ApiError = require("../utils/ApiError");
 const asyncHandler = require("../utils/asyncHandler");
 
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 function buildSort(sortBy, order) {
   const dir = order === "asc" ? 1 : -1;
   if (sortBy === "fee") return { consultationFee: dir };
@@ -22,7 +24,12 @@ const list = asyncHandler(async (req, res) => {
   }
 
   if (req.query.specialization) filter.specialization = req.query.specialization;
-  if (req.query.search) filter.$text = { $search: req.query.search };
+  // Partial match on both fields; MongoDB's $text index is whole-word only and cannot sit in $or.
+  // shortcut: unanchored regex scans the collection, fine at demo scale; add a $text rank pass if it grows.
+  if (req.query.search) {
+    const rx = new RegExp(escapeRegex(req.query.search), "i");
+    filter.$or = [{ doctorName: rx }, { specialization: rx }];
+  }
 
   const [total, doctors] = await Promise.all([
     Doctor.countDocuments(filter),
@@ -139,6 +146,7 @@ const remove = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  escapeRegex,
   list,
   featured,
   me,

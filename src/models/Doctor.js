@@ -31,6 +31,4 @@ const doctorSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-doctorSchema.index({ doctorName: "text", specialization: "text" });
-
 module.exports = mongoose.model("Doctor", doctorSchema);
