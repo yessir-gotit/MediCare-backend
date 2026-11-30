@@ -62,7 +62,7 @@ h1 { margin: 0; font-family: "Source Serif 4", serif; font-size: 42pt; font-weig
 .sub { margin-top: 1mm; font-size: 9.5pt; color: oklch(0.5 0.015 90); }
 h2 { margin: 8mm 0 2mm; break-after: avoid; font-family: "Source Serif 4", serif; font-size: 19pt; font-weight: 500; color: oklch(0.36 0.08 197); }
 .prose { margin: 0; white-space: pre-wrap; }
-table { break-inside: auto; width: 100%; border-collapse: collapse; margin-top: 2.5mm; }
+table { break-inside: auto; width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 2.5mm; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
 th { text-align: left; font-size: 7.5pt; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.38 0.07 197); background: oklch(0.94 0.025 197); padding: 3.5mm 5mm; }
@@ -110,7 +110,7 @@ function buildHtml(data) {
   <h2>Diagnosis</h2>
   <p class="prose">${esc(data.diagnosis)}</p>
   <h2>Medications</h2>
-  <table><thead><tr><th>Medication</th><th>Dosage</th><th>Frequency</th><th>Duration</th></tr></thead><tbody>${rows}</tbody></table>
+  <table><colgroup><col style="width:36%"><col style="width:20%"><col style="width:23%"><col style="width:21%"></colgroup><thead><tr><th>Medication</th><th>Dosage</th><th>Frequency</th><th>Duration</th></tr></thead><tbody>${rows}</tbody></table>
   ${
     data.notes
       ? `<div class="notes"><div class="label">Care notes</div><p class="prose">${esc(data.notes)}</p></div>`

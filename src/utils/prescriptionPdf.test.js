@@ -76,9 +76,32 @@ test("long content paginates on A4 with the last row and repeated header", async
   const text = pdftotext(file);
   // pdftotext can insert a space inside a tight glyph run; compare without whitespace
   assert.ok(text.replace(/\s+/g, "").includes("SENTINEL-LAST-ROW"));
-  const headerPages = text.split("\f").filter((t) => /M E D I C AT I O N|MEDICATION/i.test(t)).length;
+  // With -layout the header row keeps all four labels on one line per page.
+  const layout = execFileSync("pdftotext", ["-layout", file, "-"], { encoding: "utf8" });
+  const headerPages = layout.split("\f").filter((t) => {
+    const flat = t.replace(/\s+/g, "").toUpperCase();
+    return ["MEDICATION", "DOSAGE", "FREQUENCY", "DURATION"].every((label) => flat.includes(label));
+  }).length;
   assert.ok(headerPages > 1, "table header repeated");
   for (const page of pdfinfo(file).matchAll(/size: ([\d.]+ x [\d.]+)/g)) assert.match(page[1], /594\.9\d* x 841\.9/);
+});
+
+test("an oversized medication name leaves the other columns readable", async () => {
+  const longName = Array.from({ length: 1250 }, (_, i) => `MED${String(i).padStart(4, "0")}`).join(" ");
+  const file = write(
+    `wide-${++seq}`,
+    await renderPrescriptionPdf({
+      ...base,
+      medications: [
+        { name: longName, dosage: "DXVAL", frequency: "FXVAL", duration: "TXVAL" },
+        { name: "Final medication", dosage: "1 mg", frequency: "Once daily", duration: "1 day" },
+      ],
+    })
+  );
+  assert.ok(pages(file) > 1, "long field paginates");
+  const text = pdftotext(file);
+  for (const marker of ["MED0000", "MED1249", "DXVAL", "FXVAL", "TXVAL", "Final medication"])
+    assert.ok(text.includes(marker), `missing ${marker}`);
 });
 
 test("Bengali text stays searchable and embeds the Bengali face", async () => {
