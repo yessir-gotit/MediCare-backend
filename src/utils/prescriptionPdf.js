@@ -128,23 +128,15 @@ async function renderPrescriptionPdf(data) {
   busy = true;
   let browser;
   let timer;
+  const unavailable = () => new ApiError(503, "PDF generation is unavailable. Try again shortly.");
   try {
-    const html = buildHtml(data);
+    // The deadline covers document preparation as well as the render.
     const deadline = Date.now() + RENDER_DEADLINE;
     const remaining = () => {
       const left = deadline - Date.now();
-      if (left <= 0) throw new ApiError(503, "PDF generation is unavailable. Try again shortly.");
+      if (left <= 0) throw unavailable();
       return left;
     };
-    try {
-      browser = await chromium.launch({
-        chromiumSandbox: true,
-        timeout: LAUNCH_TIMEOUT,
-        args: ["--disable-service-worker", "--host-resolver-rules=MAP * ~NOTFOUND"],
-      });
-    } catch {
-      throw new ApiError(503, "PDF generation is unavailable. Try again shortly.");
-    }
     const timed = (work) =>
       Promise.race([
         work(),
@@ -152,25 +144,31 @@ async function renderPrescriptionPdf(data) {
           timer = setTimeout(() => reject(new Error("render deadline exceeded")), remaining());
         }),
       ]);
-    try {
-      const buffer = await timed(async () => {
-        const context = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: "block" });
-        await context.route("**/*", (route) => route.abort());
-        const page = await context.newPage();
-        await page.setContent(html);
-        await page.evaluate(() => document.fonts.ready);
-        return page.pdf({
-          preferCSSPageSize: true,
-          printBackground: true,
-          displayHeaderFooter: false,
-          tagged: true,
-        });
+
+    const html = buildHtml(data);
+    browser = await chromium.launch({
+      chromiumSandbox: true,
+      timeout: LAUNCH_TIMEOUT,
+      args: ["--disable-service-worker", "--host-resolver-rules=MAP * ~NOTFOUND"],
+    });
+    const buffer = await timed(async () => {
+      const context = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: "block" });
+      await context.route("**/*", (route) => route.abort());
+      const page = await context.newPage();
+      await page.setContent(html);
+      await page.evaluate(() => document.fonts.ready);
+      return page.pdf({
+        preferCSSPageSize: true,
+        printBackground: true,
+        displayHeaderFooter: false,
+        tagged: true,
       });
-      clearTimeout(timer);
-      return buffer;
-    } catch {
-      throw new ApiError(503, "PDF generation is unavailable. Try again shortly.");
-    }
+    });
+    clearTimeout(timer);
+    return buffer;
+  } catch {
+    // Never surface or log the underlying error: it can carry document content.
+    throw unavailable();
   } finally {
     clearTimeout(timer);
     if (browser) await browser.close().catch(() => {});

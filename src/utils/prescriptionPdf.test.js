@@ -126,6 +126,25 @@ test("medication markup is rendered as literal text", async () => {
   assert.ok(text.includes("<b>literal</b> & text"));
 });
 
+test("a failure while preparing the document is a generic 503 and frees the slot", async () => {
+  const originalReadFileSync = fs.readFileSync;
+  fs.readFileSync = (file, ...rest) => {
+    if (String(file).endsWith("noto-sans-bengali.ttf")) throw new Error("ENOENT: simulated missing font");
+    return originalReadFileSync(file, ...rest);
+  };
+  try {
+    await assert.rejects(renderPrescriptionPdf(base), {
+      statusCode: 503,
+      message: "PDF generation is unavailable. Try again shortly.",
+    });
+  } finally {
+    fs.readFileSync = originalReadFileSync;
+  }
+  // The busy slot was released, so the next render succeeds.
+  const buf = await renderPrescriptionPdf(base);
+  assert.ok(Buffer.isBuffer(buf));
+});
+
 test("only one render runs at a time; a queued call is rejected with 503", async () => {
   const first = renderPrescriptionPdf(base);
   await assert.rejects(renderPrescriptionPdf(base), { statusCode: 503 });
