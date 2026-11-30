@@ -19,6 +19,10 @@ const { paymentsWebhookRouter, paymentsRouter } = require("./routes/payments.rou
 
 const app = express();
 
+// Render runs the app behind its proxy; without this express-rate-limit
+// keys every visitor off the shared proxy IP and morgan logs the proxy IP.
+app.set("trust proxy", 1);
+
 app.use(helmet());
 app.use(
   cors({

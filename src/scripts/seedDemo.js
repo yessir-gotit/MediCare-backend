@@ -28,6 +28,7 @@ const DEMO_DOCTORS = [
     experience: 12,
     consultationFee: 800,
     hospitalName: "City Heart Hospital",
+    licenseNumber: "BMDC-A-45127",
     availableDays: ["Sat", "Sun", "Mon", "Wed"],
     availableSlots: ["10:00 AM", "11:00 AM", "05:00 PM", "06:00 PM"],
     reviews: [
@@ -43,6 +44,7 @@ const DEMO_DOCTORS = [
     experience: 9,
     consultationFee: 700,
     hospitalName: "Neuro Care Center",
+    licenseNumber: "BMDC-A-39882",
     availableDays: ["Sun", "Tue", "Thu"],
     availableSlots: ["09:00 AM", "10:00 AM", "04:00 PM"],
     reviews: [
@@ -58,6 +60,7 @@ const DEMO_DOCTORS = [
     experience: 7,
     consultationFee: 500,
     hospitalName: "Shishu Children's Hospital",
+    licenseNumber: "BMDC-A-51204",
     availableDays: ["Sat", "Mon", "Wed", "Thu"],
     availableSlots: ["10:00 AM", "12:00 PM", "06:00 PM"],
     reviews: [
@@ -72,6 +75,7 @@ const DEMO_DOCTORS = [
     experience: 15,
     consultationFee: 900,
     hospitalName: "Ortho Plus Clinic",
+    licenseNumber: "BMDC-A-28719",
     availableDays: ["Sun", "Tue", "Wed"],
     availableSlots: ["11:00 AM", "12:00 PM", "05:00 PM"],
     reviews: [
@@ -86,6 +90,7 @@ const DEMO_DOCTORS = [
     experience: 6,
     consultationFee: 600,
     hospitalName: "Skin Glow Clinic",
+    licenseNumber: "BMDC-A-60341",
     availableDays: ["Sat", "Mon", "Tue", "Thu"],
     availableSlots: ["09:00 AM", "10:00 AM", "03:00 PM", "04:00 PM"],
     reviews: [
@@ -101,6 +106,7 @@ const DEMO_DOCTORS = [
     experience: 18,
     consultationFee: 1100,
     hospitalName: "United Heart Institute",
+    licenseNumber: "BMDC-A-33458",
     availableDays: ["Sat", "Mon", "Wed", "Thu"],
     availableSlots: ["08:00 AM", "09:00 AM", "07:00 PM"],
     reviews: [
@@ -115,6 +121,7 @@ const DEMO_DOCTORS = [
     experience: 11,
     consultationFee: 950,
     hospitalName: "Neuro Care Center",
+    licenseNumber: "BMDC-A-42110",
     availableDays: ["Sun", "Tue", "Sat"],
     availableSlots: ["10:00 AM", "02:00 PM", "06:00 PM"],
     reviews: [
@@ -130,6 +137,7 @@ const DEMO_DOCTORS = [
     experience: 4,
     consultationFee: 350,
     hospitalName: "Green Road Family Clinic",
+    licenseNumber: "BMDC-A-57623",
     availableDays: ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu"],
     availableSlots: ["09:00 AM", "12:00 PM", "05:00 PM", "08:00 PM"],
     reviews: [
@@ -144,6 +152,7 @@ const DEMO_DOCTORS = [
     experience: 8,
     consultationFee: 550,
     hospitalName: "Shishu Children's Hospital",
+    licenseNumber: "BMDC-A-24690",
     availableDays: ["Sat", "Sun", "Wed", "Thu"],
     availableSlots: ["10:00 AM", "11:00 AM", "04:00 PM"],
     reviews: [
@@ -159,6 +168,7 @@ const DEMO_DOCTORS = [
     experience: 13,
     consultationFee: 1000,
     hospitalName: "Ortho Plus Clinic",
+    licenseNumber: "BMDC-A-48901",
     availableDays: ["Sun", "Mon", "Thu"],
     availableSlots: ["09:00 AM", "01:00 PM", "06:00 PM"],
     reviews: [
@@ -174,6 +184,7 @@ const DEMO_DOCTORS = [
     experience: 10,
     consultationFee: 850,
     hospitalName: "Skin Glow Clinic",
+    licenseNumber: "BMDC-A-31377",
     availableDays: ["Sat", "Tue", "Wed", "Thu"],
     availableSlots: ["11:00 AM", "03:00 PM", "05:00 PM"],
     reviews: [
@@ -188,6 +199,7 @@ const DEMO_DOCTORS = [
     experience: 20,
     consultationFee: 400,
     hospitalName: "City Heart Hospital",
+    licenseNumber: "BMDC-A-55284",
     availableDays: ["Sat", "Sun", "Mon", "Tue", "Wed"],
     availableSlots: ["08:00 AM", "10:00 AM", "02:00 PM"],
     reviews: [
@@ -263,6 +275,7 @@ async function seedDemo() {
         experience: d.experience,
         consultationFee: d.consultationFee,
         hospitalName: d.hospitalName,
+        licenseNumber: d.licenseNumber,
         availableDays: d.availableDays,
         availableSlots: d.availableSlots,
         verificationStatus: "verified",

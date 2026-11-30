@@ -12,6 +12,25 @@ function buildSort(sortBy, order) {
   return { createdAt: -1 };
 }
 
+// A public or patient-facing doctor payload: credentials stay admin/owner only.
+const PUBLIC_OMIT = "-licenseNumber -licenseDocumentUrl -verificationNote -verifiedBy -verifiedAt";
+
+function canSeeCredentials(user, doctor) {
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  return user.role === "doctor" && doctor.userId.toString() === user._id.toString();
+}
+
+// Returns a plain object with the admin-only fields removed unless allowed.
+function forViewer(doctor, user) {
+  const obj = typeof doctor.toObject === "function" ? doctor.toObject() : { ...doctor };
+  if (canSeeCredentials(user, doctor)) return obj;
+  for (const key of ["licenseNumber", "licenseDocumentUrl", "verificationNote", "verifiedBy", "verifiedAt"]) {
+    delete obj[key];
+  }
+  return obj;
+}
+
 const list = asyncHandler(async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
@@ -31,13 +50,16 @@ const list = asyncHandler(async (req, res) => {
     filter.$or = [{ doctorName: rx }, { specialization: rx }];
   }
 
-  const [total, doctors] = await Promise.all([
-    Doctor.countDocuments(filter),
-    Doctor.find(filter)
-      .sort(buildSort(req.query.sortBy, req.query.order))
-      .skip((page - 1) * limit)
-      .limit(limit),
-  ]);
+  const isAdmin = !!req.user && req.user.role === "admin";
+  const query = Doctor.find(filter)
+    .sort(buildSort(req.query.sortBy, req.query.order))
+    .skip((page - 1) * limit)
+    .limit(limit);
+  // The admin queue is the one list that needs the credential columns.
+  if (!isAdmin) query.select(PUBLIC_OMIT);
+
+  const [total, doctors] = await Promise.all([Doctor.countDocuments(filter), query]);
+
   res.status(200).json({
     success: true,
     data: doctors,
@@ -49,7 +71,8 @@ const featured = asyncHandler(async (req, res) => {
   const limit = Math.min(12, Math.max(1, Number(req.query.limit) || 6));
   const doctors = await Doctor.find({ verificationStatus: "verified" })
     .sort({ avgRating: -1, totalReviews: -1, experience: -1 })
-    .limit(limit);
+    .limit(limit)
+    .select(PUBLIC_OMIT);
   res.status(200).json({ success: true, data: doctors });
 });
 
@@ -68,7 +91,7 @@ const getOne = asyncHandler(async (req, res) => {
   const isAdmin = req.user && req.user.role === "admin";
   if (doctor.verificationStatus !== "verified" && !isOwner && !isAdmin)
     throw new ApiError(404, "Doctor not found");
-  res.status(200).json({ success: true, data: doctor });
+  res.status(200).json({ success: true, data: forViewer(doctor, req.user) });
 });
 
 const create = asyncHandler(async (req, res) => {
@@ -95,10 +118,27 @@ const updateMe = asyncHandler(async (req, res) => {
     "profileImage",
     "availableDays",
     "availableSlots",
+    "licenseNumber",
+    "licenseDocumentUrl",
   ];
   const updates = {};
   for (const key of allowed) {
     if (req.body[key] !== undefined) updates[key] = req.body[key];
+  }
+  // Fixing rejected credentials puts the profile back in the admin queue.
+  const current = await Doctor.findOne({ userId: req.user._id }).select(
+    "verificationStatus licenseNumber licenseDocumentUrl"
+  );
+  const credentialsChanged =
+    (updates.licenseNumber !== undefined &&
+      updates.licenseNumber !== current?.licenseNumber) ||
+    (updates.licenseDocumentUrl !== undefined &&
+      updates.licenseDocumentUrl !== current?.licenseDocumentUrl);
+  if (credentialsChanged && current?.verificationStatus === "rejected") {
+    updates.verificationStatus = "pending";
+    updates.verificationNote = null;
+    updates.verifiedBy = null;
+    updates.verifiedAt = null;
   }
   const doctor = await Doctor.findOneAndUpdate(
     { userId: req.user._id },
@@ -109,10 +149,15 @@ const updateMe = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: doctor });
 });
 
-async function setVerification(id, status) {
+async function setVerification(id, status, adminId, note) {
   const doctor = await Doctor.findByIdAndUpdate(
     id,
-    { verificationStatus: status },
+    {
+      verificationStatus: status,
+      verificationNote: note || undefined,
+      verifiedBy: adminId,
+      verifiedAt: new Date(),
+    },
     { returnDocument: "after", runValidators: true }
   );
   if (!doctor) throw new ApiError(404, "Doctor not found");
@@ -120,17 +165,17 @@ async function setVerification(id, status) {
 }
 
 const verify = asyncHandler(async (req, res) => {
-  const doctor = await setVerification(req.params.id, "verified");
+  const doctor = await setVerification(req.params.id, "verified", req.user._id, req.body.note);
   res.status(200).json({ success: true, data: doctor });
 });
 
 const reject = asyncHandler(async (req, res) => {
-  const doctor = await setVerification(req.params.id, "rejected");
+  const doctor = await setVerification(req.params.id, "rejected", req.user._id, req.body.note);
   res.status(200).json({ success: true, data: doctor });
 });
 
 const cancelVerification = asyncHandler(async (req, res) => {
-  const doctor = await setVerification(req.params.id, "pending");
+  const doctor = await setVerification(req.params.id, "pending", req.user._id, req.body.note);
   res.status(200).json({ success: true, data: doctor });
 });
 

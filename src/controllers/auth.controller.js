@@ -8,17 +8,18 @@ const { signToken } = require("../utils/jwt");
 
 const PASSWORD_RULE = /^(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{6,}$/;
 
-function authResponse(res, statusCode, user) {
+function authResponse(res, statusCode, user, extra = {}) {
   const token = signToken(user);
   res.status(statusCode).json({
     success: true,
     token,
     user: user.toSafeJSON(),
+    ...extra,
   });
 }
 
 const register = asyncHandler(async (req, res) => {
-  const { name, email, password, photo, role } = req.body;
+  const { name, email, password, photo, role, licenseNumber, licenseDocumentUrl } = req.body;
 
   if (!PASSWORD_RULE.test(password || "")) {
     throw new ApiError(
@@ -28,6 +29,10 @@ const register = asyncHandler(async (req, res) => {
   }
 
   const requestedRole = role === "doctor" ? "doctor" : "patient";
+  // No credentials means no doctor account: the admin would have nothing to review.
+  if (requestedRole === "doctor" && !licenseNumber) {
+    throw new ApiError(400, "Add your medical license number to register as a doctor");
+  }
   const existing = await User.findOne({ email: email.toLowerCase() });
   if (existing) throw new ApiError(409, "Email already registered");
 
@@ -54,6 +59,8 @@ const register = asyncHandler(async (req, res) => {
       profileImage: photo || undefined,
       availableDays: [],
       availableSlots: [],
+      licenseNumber,
+      licenseDocumentUrl: licenseDocumentUrl || undefined,
       verificationStatus: "pending",
     });
   }
@@ -80,10 +87,16 @@ const login = asyncHandler(async (req, res) => {
 });
 
 const google = asyncHandler(async (req, res) => {
-  const { accessToken, role } = req.body;
+  const { accessToken, role, licenseNumber, licenseDocumentUrl } = req.body;
 
   if (!env.googleClientId)
     throw new ApiError(503, "Google login is not configured. Set GOOGLE_CLIENT_ID.");
+
+  // A brand-new Google account starts as a patient; the client then sends the
+  // user to a role picker. Only an explicit doctor request needs credentials here.
+  const requestedRole = role === "doctor" ? "doctor" : "patient";
+  if (requestedRole === "doctor" && !licenseNumber)
+    throw new ApiError(400, "Add your medical license number to register as a doctor");
 
   // Token model: the browser holds an access token, so Google is asked who it belongs to.
   let profile;
@@ -110,7 +123,8 @@ const google = asyncHandler(async (req, res) => {
   if (user) {
     if (user.status === "suspended")
       throw new ApiError(403, "Account suspended. Contact admin.");
-    authResponse(res, 200, user);
+    // Existing account: this was a login, not a signup, so no role picker.
+    authResponse(res, 200, user, { created: false });
     return;
   }
 
@@ -118,7 +132,7 @@ const google = asyncHandler(async (req, res) => {
     name,
     email,
     photo: picture,
-    role: role === "doctor" ? "doctor" : "patient",
+    role: requestedRole,
     provider: "google",
   });
 
@@ -132,18 +146,71 @@ const google = asyncHandler(async (req, res) => {
       experience: 0,
       consultationFee: 0,
       hospitalName: "To be updated",
-      profileImage: photo || undefined,
+      profileImage: picture || undefined,
       availableDays: [],
       availableSlots: [],
+      licenseNumber,
+      licenseDocumentUrl: licenseDocumentUrl || undefined,
       verificationStatus: "pending",
     });
   }
 
-  authResponse(res, 201, user);
+  authResponse(res, 201, user, { created: true });
+});
+
+// A Google signup lands as a patient, then chooses here. Only allowed once:
+// an account that already has a doctor profile cannot switch back and forth.
+const setRole = asyncHandler(async (req, res) => {
+  const { role, licenseNumber, licenseDocumentUrl } = req.body;
+
+  const existingProfile = await Doctor.findOne({ userId: req.user._id });
+  // Once a doctor profile exists the role is settled; switching again would
+  // orphan the profile and leave a stale role on the user document.
+  if (existingProfile && req.user.role !== role)
+    throw new ApiError(409, "This account already has a doctor profile");
+
+  if (role === "doctor") {
+    if (!licenseNumber)
+      throw new ApiError(400, "Add your medical license number to register as a doctor");
+    if (existingProfile) {
+      // Re-submitting credentials puts a rejected profile back in the queue.
+      existingProfile.licenseNumber = licenseNumber;
+      if (licenseDocumentUrl) existingProfile.licenseDocumentUrl = licenseDocumentUrl;
+      if (existingProfile.verificationStatus === "rejected") {
+        existingProfile.verificationStatus = "pending";
+        existingProfile.verificationNote = undefined;
+        existingProfile.verifiedBy = undefined;
+        existingProfile.verifiedAt = undefined;
+      }
+      await existingProfile.save();
+    } else {
+      await Doctor.create({
+        userId: req.user._id,
+        doctorName: req.user.name,
+        email: req.user.email,
+        specialization: "General",
+        qualifications: "To be updated",
+        experience: 0,
+        consultationFee: 0,
+        hospitalName: "To be updated",
+        profileImage: req.user.photo || undefined,
+        availableDays: [],
+        availableSlots: [],
+        licenseNumber,
+        licenseDocumentUrl: licenseDocumentUrl || undefined,
+        verificationStatus: "pending",
+      });
+    }
+  }
+
+  // Saving the same role again is a no-op reset, not an error.
+  req.user.role = role;
+  await req.user.save();
+  res.status(200).json({ success: true, user: req.user.toSafeJSON() });
 });
 
 const me = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, user: req.user.toSafeJSON() });
 });
 
-module.exports = { register, login, google, me, PASSWORD_RULE };
+module.exports = { register, login, google, setRole, me, PASSWORD_RULE };

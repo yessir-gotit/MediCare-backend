@@ -19,6 +19,12 @@ const doctorBody = z.object({
   profileImage: z.string().url().optional().or(z.literal("")),
   availableDays: z.array(z.string().trim().min(1)).min(1),
   availableSlots: z.array(z.string().trim().min(1)).min(1),
+  licenseNumber: z.string().trim().min(3).max(60).optional(),
+  licenseDocumentUrl: z.string().url().optional().or(z.literal("")),
+});
+
+const decisionBody = z.object({
+  body: z.object({ note: z.string().trim().max(500).optional() }).optional(),
 });
 
 // Public
@@ -65,13 +71,25 @@ router.patch(
   doctors.updateMe
 );
 // Admin verification
-router.patch("/:id/verify", protect, authorize("admin"), validate(idParam), doctors.verify);
-router.patch("/:id/reject", protect, authorize("admin"), validate(idParam), doctors.reject);
+router.patch(
+  "/:id/verify",
+  protect,
+  authorize("admin"),
+  validate(idParam.and(decisionBody)),
+  doctors.verify
+);
+router.patch(
+  "/:id/reject",
+  protect,
+  authorize("admin"),
+  validate(idParam.and(decisionBody)),
+  doctors.reject
+);
 router.patch(
   "/:id/cancel-verification",
   protect,
   authorize("admin"),
-  validate(idParam),
+  validate(idParam.and(decisionBody)),
   doctors.cancelVerification
 );
 router.delete("/:id", protect, validate(idParam), doctors.remove);

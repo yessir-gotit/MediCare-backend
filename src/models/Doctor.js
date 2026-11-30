@@ -19,12 +19,19 @@ const doctorSchema = new mongoose.Schema(
     profileImage: { type: String },
     availableDays: { type: [String], required: true, default: [] },
     availableSlots: { type: [String], required: true, default: [] },
+    // Credentials the admin reviews. Never sent to public or patient payloads.
+    licenseNumber: { type: String, trim: true },
+    licenseDocumentUrl: { type: String, trim: true },
     verificationStatus: {
       type: String,
       enum: ["pending", "verified", "rejected"],
       default: "pending",
       index: true,
     },
+    // Why the last decision was made, so a rejected doctor can fix and resubmit.
+    verificationNote: { type: String, trim: true, maxlength: 500 },
+    verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    verifiedAt: { type: Date },
     avgRating: { type: Number, default: 0, min: 0, max: 5 },
     totalReviews: { type: Number, default: 0, min: 0 },
   },
