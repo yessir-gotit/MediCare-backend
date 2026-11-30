@@ -117,13 +117,20 @@ const downloadPdf = asyncHandler(async (req, res) => {
   if (!rx.appointmentId || !rx.doctorId)
     throw new ApiError(409, "This prescription is missing visit details.");
 
+  // Legacy rows may store a date the calendar does not have (e.g. 2027-02-30).
+  // Only print a visit date that round-trips exactly as the stored string.
+  const visitDate = rx.appointmentId.appointmentDate;
+  const parsed = new Date(`${visitDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== visitDate)
+    throw new ApiError(409, "This prescription is missing visit details.");
+
   const pdf = await prescriptionPdf.renderPrescriptionPdf({
     reference: rx._id.toString(),
     patientName: req.user.name,
     doctorName: rx.doctorId.doctorName,
     specialization: rx.doctorId.specialization,
     hospitalName: rx.doctorId.hospitalName,
-    visitDate: rx.appointmentId.appointmentDate,
+    visitDate,
     issuedOn: rx.createdAt,
     diagnosis: rx.diagnosis,
     medications: rx.medications,

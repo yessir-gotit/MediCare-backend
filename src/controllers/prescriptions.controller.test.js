@@ -148,6 +148,15 @@ test("missing linked visit or prescriber data is a 409", async () => {
   assert.equal(renderCalls, 0);
 });
 
+test("a stored visit date that does not exist is a 409 and is never rendered", async () => {
+  rxResult = validRecord({ appointmentId: { appointmentDate: "2027-02-30" } });
+  const res = await get(`/${RX_ID}/pdf`, users[OWNER]);
+  assert.equal(res.status, 409);
+  assert.equal(res.headers.get("content-disposition"), null);
+  assert.equal((await res.json()).message, "This prescription is missing visit details.");
+  assert.equal(renderCalls, 0);
+});
+
 test("owner gets the PDF attachment with the exact projection", async () => {
   let rendered = null;
   prescriptionPdf.renderPrescriptionPdf = async (data) => {
