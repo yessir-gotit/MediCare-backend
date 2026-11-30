@@ -7,7 +7,7 @@ const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function dayNameOf(dateStr) {
   const d = new Date(`${dateStr}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return null;
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== dateStr) return null;
   return DAY_NAMES[d.getUTCDay()];
 }
 
@@ -18,9 +18,11 @@ async function loadVerifiedDoctor(doctorId) {
   return doctor;
 }
 
-function assertSlotFree(doctor, dateStr, time) {
+function assertSlotFree(doctor, dateStr, time, today = new Date().toISOString().slice(0, 10)) {
   const day = dayNameOf(dateStr);
   if (!day) throw new ApiError(400, "Invalid appointmentDate, use YYYY-MM-DD");
+  // Date-level contract: today is still bookable, earlier UTC dates are not.
+  if (dateStr < today) throw new ApiError(400, "appointmentDate cannot be in the past");
   if (!doctor.availableDays.includes(day))
     throw new ApiError(400, `Doctor is not available on ${day}`);
   if (!doctor.availableSlots.includes(time))
@@ -222,4 +224,4 @@ const cancel = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: appt });
 });
 
-module.exports = { create, mine, listAll, getOne, accept, reject, complete, reschedule, cancel };
+module.exports = { create, mine, listAll, getOne, accept, reject, complete, reschedule, cancel, assertSlotFree };
