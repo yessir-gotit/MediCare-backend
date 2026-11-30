@@ -46,14 +46,14 @@ function styles() {
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #fff; }
 body { font-family: "Geist", "Noto Sans Bengali", sans-serif; color: oklch(0.29 0.012 90); font-size: 10.5pt; line-height: 1.5; overflow-wrap: anywhere; }
-.sheet { border-top: 1.5px solid oklch(0.42 0.085 197); padding-top: 12mm; }
+.sheet { border-top: 1.5px solid oklch(0.42 0.085 197); padding-top: 8mm; }
 .wordmark { display: flex; align-items: baseline; gap: 8px; line-height: 16px; padding-bottom: 8mm; border-bottom: 1px solid oklch(0.905 0.007 90); }
 .wordmark .one { font-family: "Source Serif 4", serif; font-size: 22.4px; font-weight: 600; letter-spacing: -0.035em; color: oklch(0.29 0.012 90); }
 .wordmark .two { font-family: "Geist", sans-serif; font-size: 9.92px; font-weight: 600; letter-spacing: 0.28em; color: oklch(0.42 0.085 197); }
-.eyebrow { margin: 9mm 0 2.5mm; font-size: 8pt; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: oklch(0.42 0.085 197); }
+.eyebrow { margin: 13mm 0 2.5mm; font-size: 8pt; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: oklch(0.42 0.085 197); }
 h1 { margin: 0; font-family: "Source Serif 4", serif; font-size: 42pt; font-weight: 500; line-height: 1; letter-spacing: -0.02em; color: oklch(0.36 0.08 197); }
 .reference { margin: 3mm 0 0; font-size: 10.5pt; color: oklch(0.5 0.015 90); }
-.panel { margin: 8mm 0 0; border: 1px solid oklch(0.905 0.007 90); border-radius: 3mm; background: oklch(0.986 0.004 90); display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+.panel { margin: 12.5mm 0 0; border: 1px solid oklch(0.905 0.007 90); border-radius: 3mm; background: #f5f8f7; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
 .cell { padding: 4.5mm 6mm; }
 .cell:nth-child(-n+2) { border-bottom: 1px solid oklch(0.905 0.007 90); }
 .cell:nth-child(odd) { border-right: 1px solid oklch(0.905 0.007 90); }
@@ -65,15 +65,15 @@ h2 { margin: 8mm 0 2mm; break-after: avoid; font-family: "Source Serif 4", serif
 table { break-inside: auto; width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 2.5mm; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
-th { text-align: left; font-size: 7.5pt; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.38 0.07 197); background: oklch(0.94 0.025 197); padding: 3.5mm 5mm; }
+th { text-align: left; font-size: 7.5pt; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.38 0.07 197); background: #e9f3f0; padding: 3.5mm 5mm; }
 th:first-child { border-radius: 2mm 0 0 2mm; }
 th:last-child { border-radius: 0 2mm 2mm 0; }
-td { padding: 3.5mm 5mm; border-bottom: 1px solid oklch(0.905 0.007 90); vertical-align: top; }
+td { padding: 4.25mm 5mm; border-bottom: 1px solid oklch(0.905 0.007 90); vertical-align: top; }
 td:first-child { font-weight: 600; }
-.notes { margin-top: 8mm; padding: 4.5mm 6mm; break-inside: avoid; border-left: 3px solid oklch(0.42 0.085 197); border-radius: 0 2mm 2mm 0; background: oklch(0.94 0.025 197); }
+.notes { margin-top: 11.5mm; padding: 4.5mm 6mm; break-inside: avoid; border-left: 3px solid oklch(0.42 0.085 197); border-radius: 0 2mm 2mm 0; background: #edf5f3; }
 .notes .label { color: oklch(0.38 0.07 197); }
 .notes .prose { margin-top: 2mm; }
-footer { margin-top: 8mm; padding-top: 3.5mm; border-top: 1px solid oklch(0.905 0.007 90); display: flex; justify-content: space-between; font-size: 8.5pt; color: oklch(0.5 0.015 90); }
+footer { margin-top: 12.5mm; padding-top: 3.5mm; border-top: 1px solid oklch(0.905 0.007 90); display: flex; justify-content: space-between; font-size: 8.5pt; line-height: 1.3; color: oklch(0.5 0.015 90); }
 footer strong { color: oklch(0.29 0.012 90); }
 `;
 }
@@ -116,7 +116,7 @@ function buildHtml(data) {
       ? `<div class="notes"><div class="label">Care notes</div><p class="prose">${esc(data.notes)}</p></div>`
       : ""
   }
-  <footer><span><strong>MediCare Connect</strong></span><span>Prescription</span></footer>
+  <footer><span><strong>MediCare Connect</strong></span></footer>
 </div></body></html>`;
 }
 
