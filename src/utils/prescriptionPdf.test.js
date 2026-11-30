@@ -50,9 +50,13 @@ test("short input renders one A4 page with searchable content and embedded site 
   assert.match(fonts, /Geist/);
 });
 
-test("no notes omits the Care notes heading", async () => {
+// Poppler extracts the tracked-out heading as "C ARE N O T ES", so match without whitespace.
+const flatText = (file) => pdftotext(file).replace(/\s+/g, "").toUpperCase();
+
+test("the Care notes heading appears only when notes exist", async () => {
+  assert.ok(flatText(write(`notes-${++seq}`, await renderPrescriptionPdf(base))).includes("CARENOTES"));
   const file = write(`nonotes-${++seq}`, await renderPrescriptionPdf({ ...base, notes: "" }));
-  assert.ok(!pdftotext(file).includes("Care notes"));
+  assert.ok(!flatText(file).includes("CARENOTES"));
 });
 
 test("long content paginates on A4 with the last row and repeated header", async () => {
