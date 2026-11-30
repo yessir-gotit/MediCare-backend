@@ -2,6 +2,7 @@ const Prescription = require("../models/Prescription");
 const Appointment = require("../models/Appointment");
 const Doctor = require("../models/Doctor");
 const ApiError = require("../utils/ApiError");
+const prescriptionPdf = require("../utils/prescriptionPdf");
 const asyncHandler = require("../utils/asyncHandler");
 
 async function doctorIdForUser(userId) {
@@ -107,4 +108,34 @@ const mine = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { create, updateOne, forAppointment, mine };
+const downloadPdf = asyncHandler(async (req, res) => {
+  const rx = await Prescription.findOne({ _id: req.params.id, patientId: req.user._id })
+    .populate("appointmentId", "appointmentDate")
+    .populate("doctorId", "doctorName specialization hospitalName");
+  // Same answer for "does not exist" and "not yours" so IDs cannot be probed.
+  if (!rx) throw new ApiError(404, "Prescription not found");
+  if (!rx.appointmentId || !rx.doctorId)
+    throw new ApiError(409, "This prescription is missing visit details.");
+
+  const pdf = await prescriptionPdf.renderPrescriptionPdf({
+    reference: rx._id.toString(),
+    patientName: req.user.name,
+    doctorName: rx.doctorId.doctorName,
+    specialization: rx.doctorId.specialization,
+    hospitalName: rx.doctorId.hospitalName,
+    visitDate: rx.appointmentId.appointmentDate,
+    issuedOn: rx.createdAt,
+    diagnosis: rx.diagnosis,
+    medications: rx.medications,
+    notes: rx.notes,
+  });
+
+  res.set({
+    "Content-Type": "application/pdf",
+    "Content-Disposition": `attachment; filename="prescription-${rx._id.toString()}.pdf"`,
+    "Cache-Control": "private, no-store",
+  });
+  res.status(200).send(pdf);
+});
+
+module.exports = { create, updateOne, forAppointment, mine, downloadPdf };

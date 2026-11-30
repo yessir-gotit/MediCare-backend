@@ -60,4 +60,11 @@ router.get(
   prescriptions.mine
 );
 
+router.get(
+  "/:id/pdf",
+  authorize("patient"),
+  validate(z.object({ params: z.object({ id: z.string().regex(/^[0-9a-f]{24}$/i) }) })),
+  prescriptions.downloadPdf
+);
+
 module.exports = router;
