@@ -58,6 +58,19 @@ npm --prefix backend install
 (cd backend && node -e 'const {chromium}=require("playwright"); (async()=>{const b=await chromium.launch({chromiumSandbox:true});try{const p=await b.newPage();await p.setContent("<h1>ok</h1>");if(!(await p.pdf()).subarray(0,5).equals(Buffer.from("%PDF-")))throw Error("not a PDF");console.log("PDF runtime OK")}finally{await b.close()}})()')
 ```
 
+On a machine where you have root (local Debian/Ubuntu, CI), the `--with-deps` line above is the whole setup.
+
+**Deployment uses Docker instead.** `--with-deps` shells out to `apt-get` through `sudo`/`su`, so it fails anywhere the build user cannot escalate — Render's native runtime does exactly that, aborting with `Password: su: Authentication failure` before any app code runs. `Dockerfile` bases the service on `mcr.microsoft.com/playwright:v<the playwright version>-noble`, which already contains Node, the matching Chromium headless shell and every system library, so the build installs no browser and needs no root:
+
+```bash
+cd backend
+docker build -t medicare-backend .
+docker run --rm -p 10000:10000 --env-file .env medicare-backend
+curl -s localhost:10000/health
+```
+
+The image ends with `USER pwuser` on purpose: Chromium refuses to run as root and the renderer launches it sandboxed. Keep the image tag and `dependencies.playwright` in `package.json` on the same version — the image only ships the browser revision that its own Playwright release asks for.
+
 Chromium runs as a non-root user with the sandbox enabled — do not substitute `--no-sandbox`. It is launched per render with a 10s launch timeout, page JavaScript off, service workers blocked, and every network request aborted, so the document can only use its inlined HTML, CSS and fonts. One render runs per process; a second concurrent request gets `503 {"message":"PDF generation is busy. Try again shortly."}` and can be retried. If Chromium is missing, cannot sandbox, or exceeds the 20s render deadline, the endpoint returns a generic `503` and logs nothing about the clinical content. Fonts (Source Serif 4, Geist, Noto Sans Bengali) and their OFL notices live in `src/prescription-fonts/`.
 
 The PDF tests need Poppler (`pdfinfo`, `pdffonts`, `pdftotext`, `pdftoppm`): `apt-get install poppler-utils`. Then `npm test` runs them, or just `node --test src/utils/prescriptionPdf.test.js`.
@@ -118,4 +131,7 @@ Validation errors return `400 { success: false, message }`. Auth failures return
 - Payments complete through `POST /payments/confirm`, which the client calls after `stripe.confirmPayment`. The webhook is a safety net for charges that succeed without it: registering `/api/v1/payments/webhook` in the Stripe dashboard and setting `STRIPE_WEBHOOK_SECRET` is optional, and an unsigned or badly signed delivery is rejected with `400`.
 - Run `npm run seed:admin` once, then `npm run seed:demo` if you want browsable content.
 - `GET /health` is the platform health check.
+- The deployable artifact is the Docker image (`Dockerfile`); Render should run it with the Docker runtime, no build or start command, port from `PORT` (default `10000`). See the root `DEPLOY.md`.
+- Do not add `playwright install` or `apt-get` to the image build — the base image already has both, and that command is exactly what breaks a rootless build.
+- Sandbox caveat: a container host that cannot pass Docker a seccomp profile (Render cannot) may refuse Chromium's sandbox. The endpoint then answers `503` while everything else works. Turning the sandbox off is a deliberate code change, not a workaround to apply silently.
 - Keep the process warm: a cold start on a free tier is what produces 504s, so point the platform's health check at `/health`. Optionally add a free UptimeRobot monitor (Type: HTTPS, every 10 minutes) hitting `https://<backend>.onrender.com/health` — enough to keep Render's free service awake without tripping anti-abuse limits.
