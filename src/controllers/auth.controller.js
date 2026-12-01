@@ -134,6 +134,8 @@ const google = asyncHandler(async (req, res) => {
     photo: picture,
     role: requestedRole,
     provider: "google",
+    // Landing as a patient is a placeholder, not a choice: the picker confirms it.
+    roleChosen: requestedRole === "doctor",
   });
 
   if (user.role === "doctor") {
@@ -205,6 +207,7 @@ const setRole = asyncHandler(async (req, res) => {
 
   // Saving the same role again is a no-op reset, not an error.
   req.user.role = role;
+  req.user.roleChosen = true;
   await req.user.save();
   res.status(200).json({ success: true, user: req.user.toSafeJSON() });
 });

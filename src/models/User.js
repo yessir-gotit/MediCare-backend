@@ -35,6 +35,9 @@ const userSchema = new mongoose.Schema(
       enum: ["credentials", "google"],
       default: "credentials",
     },
+    // False only while a Google signup has not picked patient or doctor yet.
+    // Defaults to true so every account that predates this field stays settled.
+    roleChosen: { type: Boolean, default: true },
   },
   { timestamps: true }
 );
