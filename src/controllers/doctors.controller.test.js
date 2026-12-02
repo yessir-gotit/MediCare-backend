@@ -79,6 +79,11 @@ test.after(async () => {
   }
 });
 
+function stubUpdate(t) {
+  const Doctor = require("../models/Doctor");
+  return t.mock.method(Doctor, "findByIdAndUpdate", (id, update) => ({ _id: id, ...update }));
+}
+
 test("escapeRegex neutralises regex metacharacters from user input", () => {
   const hostile = ".*+?^${}()|[]\\";
   const rx = new RegExp(escapeRegex(hostile), "i");
@@ -91,4 +96,53 @@ test("escapeRegex keeps normal search terms usable as a partial match", () => {
   const rx = new RegExp(escapeRegex("neuro"), "i");
   assert.equal(rx.test("Neurology"), true);
   assert.equal(rx.test("Dr. Tanvir Ahmed"), false);
+});
+
+function assertDecision(update, status, note) {
+  assert.equal(update.mock.calls.length, 1);
+  const [id, changes] = update.mock.calls[0].arguments;
+  assert.equal(id, DOCTOR_ID);
+  assert.equal(changes.verificationStatus, status);
+  assert.equal(changes.verificationNote, note);
+  assert.equal(changes.verifiedBy, ADMIN_ID);
+  assert.ok(changes.verifiedAt instanceof Date);
+  assert.ok(Number.isFinite(changes.verifiedAt.getTime()));
+}
+
+async function expectSuccess(t, action, body, status, note) {
+  const update = stubUpdate(t);
+  const res = await patchDecision(action, { body });
+  const json = await res.json();
+
+  assert.equal(res.status, 200);
+  assert.equal(json.success, true);
+  assertDecision(update, status, note);
+}
+
+test("admin verify with no body verifies with no note", async (t) => {
+  await expectSuccess(t, "verify", undefined, "verified", undefined);
+});
+
+test("admin cancel-verification with no body returns the doctor to pending", async (t) => {
+  await expectSuccess(t, "cancel-verification", undefined, "pending", undefined);
+});
+
+test("admin reject keeps the supplied note", async (t) => {
+  await expectSuccess(t, "reject", { note: "Check the license" }, "rejected", "Check the license");
+});
+
+test("an over-long rejection note is a 400 and writes nothing", async (t) => {
+  const update = stubUpdate(t);
+  const res = await patchDecision("reject", { body: { note: "x".repeat(501) } });
+
+  assert.equal(res.status, 400);
+  assert.equal(update.mock.calls.length, 0);
+});
+
+test("a patient cannot verify a doctor and nothing is written", async (t) => {
+  const update = stubUpdate(t);
+  const res = await patchDecision("verify", { user: users.patient });
+
+  assert.equal(res.status, 403);
+  assert.equal(update.mock.calls.length, 0);
 });
