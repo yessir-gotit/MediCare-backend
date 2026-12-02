@@ -149,13 +149,14 @@ const updateMe = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: doctor });
 });
 
-async function setVerification(id, status, adminId, note) {
+async function setVerification(req, status) {
   const doctor = await Doctor.findByIdAndUpdate(
-    id,
+    req.params.id,
     {
       verificationStatus: status,
-      verificationNote: note || undefined,
-      verifiedBy: adminId,
+      // Express 5 leaves req.body undefined when the request has no body.
+      verificationNote: req.body?.note || undefined,
+      verifiedBy: req.user._id,
       verifiedAt: new Date(),
     },
     { returnDocument: "after", runValidators: true }
@@ -165,17 +166,17 @@ async function setVerification(id, status, adminId, note) {
 }
 
 const verify = asyncHandler(async (req, res) => {
-  const doctor = await setVerification(req.params.id, "verified", req.user._id, req.body.note);
+  const doctor = await setVerification(req, "verified");
   res.status(200).json({ success: true, data: doctor });
 });
 
 const reject = asyncHandler(async (req, res) => {
-  const doctor = await setVerification(req.params.id, "rejected", req.user._id, req.body.note);
+  const doctor = await setVerification(req, "rejected");
   res.status(200).json({ success: true, data: doctor });
 });
 
 const cancelVerification = asyncHandler(async (req, res) => {
-  const doctor = await setVerification(req.params.id, "pending", req.user._id, req.body.note);
+  const doctor = await setVerification(req, "pending");
   res.status(200).json({ success: true, data: doctor });
 });
 
